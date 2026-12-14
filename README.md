@@ -1,147 +1,220 @@
+# 🪖 IoT-Based Smart Helmet with Multi-Factor Risk Assessment
 
-#include <Wire.h>
-#include <Adafruit_MPU6050.h>
-#include <Adafruit_Sensor.h>
-#include <TinyGPSPlus.h>
+<p align="center">
+  <b>An Intelligent Rider Safety System Using IoT and Embedded Technology</b>
+</p>
 
-Adafruit_MPU6050 mpu;
-TinyGPSPlus gps;
+<p align="center">
+  <img src="https://img.shields.io/badge/Platform-ESP32-blue?style=for-the-badge&logo=espressif" />
+  <img src="https://img.shields.io/badge/Domain-IoT-green?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Language-Embedded%20C%2FC%2B%2B-orange?style=for-the-badge&logo=cplusplus" />
+  <img src="https://img.shields.io/badge/IDE-Arduino%20IDE-teal?style=for-the-badge&logo=arduino" />
+</p>
 
-#define MQ3_PIN 34
-#define BUZZER 25
-#define LED 2
+---
 
-// UART connections
-HardwareSerial GSM(1);
-HardwareSerial GPS(2);
+## 📌 Overview
 
-// Example thresholds - calibrate experimentally
-int alcoholThreshold = 1800;
-float impactThreshold = 2.5;
-float gyroThreshold = 200.0;
+The **IoT-Based Smart Helmet with Multi-Factor Risk Assessment** is an intelligent rider safety system designed to identify potentially unsafe riding conditions through real-time sensor monitoring.
 
-bool smsSent = false;
+The system integrates an **MQ-3 alcohol sensor** and an **MPU6050 accelerometer and gyroscope** with an ESP32 microcontroller to monitor alcohol vapour and abnormal head movements.
 
-void sendSMS(String message) {
-  GSM.println("AT");
-  delay(500);
+Using threshold-based risk assessment, the system evaluates sensor readings and generates alerts through a buzzer and LED indicators. GPS and GSM modules enable location tracking and emergency SMS notifications to predefined contacts.
 
-  GSM.println("AT+CMGF=1");
-  delay(500);
+The proposed system aims to enhance rider safety through sensor integration, embedded processing, and wireless communication.
 
-  GSM.println("AT+CMGS=\"+91XXXXXXXXXX\"");
-  delay(500);
+## 📑 Table of Contents
 
-  GSM.print(message);
-  GSM.write(26);
-  delay(3000);
-}
+- [Objectives](#-objectives)
+- [System Architecture](#-system-architecture)
+- [Hardware Components](#-hardware-components)
+- [Working Principle](#-working-principle)
+- [Communication Interfaces](#-communication-interfaces)
+- [Software Requirements](#-software-requirements)
+- [Installation and Setup](#-installation-and-setup)
+- [Key Features](#-key-features)
+- [Applications](#-applications)
+- [Future Enhancements](#-future-enhancements)
+- [Project Contribution](#-project-contribution)
 
-void setup() {
-  Serial.begin(115200);
+## 🎯 Objectives
 
-  pinMode(MQ3_PIN, INPUT);
-  pinMode(BUZZER, OUTPUT);
-  pinMode(LED, OUTPUT);
+- Detect alcohol vapour using an MQ-3 sensor.
+- Monitor abnormal head movements using an MPU6050 sensor.
+- Implement multi-factor risk assessment using sensor data.
+- Generate real-time audible and visual alerts.
+- Track geographical location using GPS.
+- Send emergency notifications using GSM communication.
+- Develop an IoT-based approach to improve rider safety.
 
-  digitalWrite(BUZZER, LOW);
-  digitalWrite(LED, LOW);
+## 🏗️ System Architecture
 
-  Wire.begin(21, 22);
+```text
+       +----------------------+
+       |   MQ-3 Alcohol Sensor|
+       +----------------------+
+                  |
+                  |
+       +----------------------+
+       |    MPU6050 Sensor    |
+       +----------------------+
+                  |
+                  v
+          +---------------+
+          |     ESP32     |
+          | Microcontroller|
+          +---------------+
+                  |
+                  v
+       +----------------------+
+       | Multi-Factor Risk    |
+       | Assessment           |
+       +----------------------+
+                  |
+          +-------+-------+
+          |               |
+          v               v
+     Buzzer & LED     Communication
+                          |
+                    +-----+-----+
+                    |           |
+                    v           v
+                   GPS         GSM
+                    |           |
+                    v           v
+                Location    SMS Alert
+                    |           |
+                    +-----+-----+
+                          |
+                    Emergency Contact
+```
 
-  if (!mpu.begin()) {
-    Serial.println("MPU6050 not found!");
-    while (1) delay(10);
-  }
+## 🔧 Hardware Components
 
-  GSM.begin(9600, SERIAL_8N1, 26, 27);
-  GPS.begin(9600, SERIAL_8N1, 16, 17);
+| Component | Purpose |
+|---|---|
+| ESP32 | Main controller and sensor data processing |
+| MQ-3 Alcohol Sensor | Alcohol vapour detection |
+| MPU6050 | Acceleration and angular velocity measurement |
+| GPS Module | Real-time geographical location |
+| GSM Module | Emergency SMS communication |
+| Buzzer | Audible warning indication |
+| LED | Visual status indication |
+| Power Supply | Power for the complete system |
 
-  Serial.println("Smart Helmet Initialized");
-}
+## ⚙️ Working Principle
 
-void loop() {
+### 1. Alcohol Detection
+The MQ-3 sensor detects alcohol vapour in the surrounding environment. Its analog output is read by the ESP32 and compared against a predefined threshold.
 
-  // 1. Read alcohol sensor
-  int alcoholValue = analogRead(MQ3_PIN);
+### 2. Abnormal Motion Detection
+The MPU6050 measures acceleration along three axes and angular velocity. The ESP32 processes these readings to identify sudden or abnormal head movements.
 
-  // 2. Read MPU6050
-  sensors_event_t a, g, temp;
-  mpu.getEvent(&a, &g, &temp);
+### 3. Multi-Factor Risk Assessment
+The ESP32 evaluates the sensor readings using predefined threshold-based logic.
 
-  // Acceleration magnitude in g
-  float acc = sqrt(
-    a.acceleration.x * a.acceleration.x +
-    a.acceleration.y * a.acceleration.y +
-    a.acceleration.z * a.acceleration.z
-  ) / 9.81;
+The risk assessment considers:
 
-  // Gyroscope magnitude in degrees/second
-  float gyro = sqrt(
-    g.gyro.x * g.gyro.x +
-    g.gyro.y * g.gyro.y +
-    g.gyro.z * g.gyro.z
-  ) * 57.2958;
+- Alcohol detection.
+- Abnormal head movement.
+- Combined sensor conditions.
 
-  bool alcoholRisk =
-      alcoholValue > alcoholThreshold;
+### 4. Alert Generation
+When potentially unsafe conditions are detected:
 
-  bool motionRisk =
-      (acc > impactThreshold) ||
-      (gyro > gyroThreshold);
+- The buzzer generates an audible warning.
+- LED indicators display the alert status.
+- The system can retrieve GPS coordinates.
+- The GSM module sends an SMS notification to a predefined emergency contact.
 
-  // 3. Risk assessment
-  if (alcoholRisk || motionRisk) {
+### 5. GPS-Based Location Tracking
+The GPS module retrieves latitude and longitude coordinates. These coordinates can be included in emergency SMS notifications.
 
-    digitalWrite(BUZZER, HIGH);
-    digitalWrite(LED, HIGH);
+## 🔌 Communication Interfaces
 
-    Serial.println("RISK DETECTED");
+| Interface | Application |
+|---|---|
+| ADC | MQ-3 analog sensor interfacing |
+| I2C | ESP32 and MPU6050 communication |
+| UART | GPS and GSM module communication |
+| GPIO | Buzzer and LED control |
 
-    if (motionRisk && !smsSent) {
+## 💻 Software Requirements
 
-      // Read GPS data
-      unsigned long start = millis();
+| Software / Library | Purpose |
+|---|---|
+| Arduino IDE | Embedded programming |
+| ESP32 Board Package | ESP32 development support |
+| Wire.h | I2C communication |
+| TinyGPS++.h | GPS data parsing |
+| MPU6050 Library | Motion sensor interfacing |
+| HardwareSerial | UART communication |
 
-      while (millis() - start < 3000) {
-        while (GPS.available()) {
-          gps.encode(GPS.read());
-        }
-      }
+## 🚀 Installation and Setup
 
-      String message = "Emergency! Abnormal helmet movement.";
+### Prerequisites
 
-      if (gps.location.isValid()) {
-        message += " Location: https://maps.google.com/?q=";
-        message += String(gps.location.lat(), 6);
-        message += ",";
-        message += String(gps.location.lng(), 6);
-      } else {
-        message += " GPS location unavailable.";
-      }
+1. Install Arduino IDE.
+2. Install the ESP32 board package.
+3. Connect the ESP32 to your computer using USB.
+4. Install the required sensor libraries.
 
-      sendSMS(message);
-      smsSent = true;
-    }
+### Steps
 
-  } else {
+```bash
+# Clone the repository
+git clone https://github.com/YOUR-USERNAME/IoT-Based-Smart-Helmet.git
 
-    digitalWrite(BUZZER, LOW);
-    digitalWrite(LED, LOW);
+# Navigate to the project directory
+cd IoT-Based-Smart-Helmet
+```
 
-    smsSent = false;
-    Serial.println("NORMAL MODE");
-  }
+1. Open the `.ino` file in Arduino IDE.
+2. Select the appropriate ESP32 board.
+3. Configure the sensor and communication module pins.
+4. Set the appropriate GPS and GSM baud rates.
+5. Upload the program to the ESP32.
+6. Open Serial Monitor to observe sensor readings and system status.
+7. Test the sensor responses and alert mechanism.
 
-  // 4. Display sensor values
-  Serial.print("Alcohol: ");
-  Serial.print(alcoholValue);
+## ⭐ Key Features
 
-  Serial.print(" Acceleration: ");
-  Serial.print(acc);
+- Multi-sensor integration.
+- Real-time alcohol vapour monitoring.
+- Abnormal motion detection.
+- ESP32-based embedded processing.
+- Threshold-based risk assessment.
+- GPS location tracking.
+- GSM-based emergency notifications.
+- Audible and visual warning mechanisms.
 
-  Serial.print(" Gyroscope: ");
-  Serial.println(gyro);
+## 🌍 Applications
 
-  delay(200);
-}
+- Smart transportation systems.
+- Two-wheeler rider safety.
+- IoT-based accident prevention.
+- Wearable safety monitoring.
+- Intelligent vehicle safety applications.
+
+## 🔮 Future Enhancements
+
+- Machine learning-based risk classification.
+- Cloud-based monitoring and data storage.
+- Mobile application integration.
+- Advanced rider fatigue detection.
+- Improved sensor calibration and false-alert reduction.
+- Additional impact detection sensors.
+
+## 👩‍💻 Project Contribution
+
+Worked on the design and development of an IoT-based smart helmet integrating multiple sensors with an ESP32 microcontroller. Focused on sensor interfacing, embedded programming, threshold-based risk assessment, and wireless communication for GPS tracking and GSM-based emergency notifications.
+
+## 🛠️ Technology Stack
+
+`ESP32` `Embedded C/C++` `Arduino IDE` `IoT` `MQ-3` `MPU6050` `GPS` `GSM` `I2C` `UART`
+
+---
+
+<p align="center">
+  <b>Developed with a focus on IoT, Embedded Systems, and Road Safety.</b>
+</p>
